@@ -1,36 +1,63 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Olyth Admin Panel & Supabase Backend
 
-## Getting Started
+This repository contains the Next.js Admin Panel and the Supabase Backend architecture for Olyth.
 
-First, run the development server:
+## Project Structure
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+```
+d:\olyth\
+├── admin/                     # Next.js Admin Panel Application
+│   ├── src/
+│   │   ├── app/               # App Router pages and layouts
+│   │   │   ├── (auth)/        # Authentication routes
+│   │   │   └── (dashboard)/   # Protected admin dashboard routes
+│   │   ├── components/        # Reusable UI components (e.g., DataTable)
+│   │   ├── lib/               # Supabase SSR clients and middleware
+│   │   ├── types/             # TypeScript definitions (database.types.ts)
+│   │   └── utils/             # Helper functions (cn.ts)
+├── supabase/
+│   └── migrations/            # Supabase SQL Migrations (Schema, RLS)
+└── app/                       # Existing Vite Frontend Application
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Installation Guide
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+### Prerequisites
+- Node.js 20+
+- npm or yarn
+- Supabase CLI (optional, for local development)
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+### Environment Variables
+Create a `.env.local` file in `d:\olyth\admin` with the following variables:
+```env
+NEXT_PUBLIC_SUPABASE_URL=your_supabase_project_url
+NEXT_PUBLIC_SUPABASE_ANON_KEY=your_supabase_anon_key
+```
 
-## Learn More
+### Setup Steps
+1. Navigate to the admin directory: `cd d:\olyth\admin`
+2. Install dependencies: `npm install`
+3. Run the development server: `npm run dev`
+4. The Admin Panel will be available at `http://localhost:3000`.
 
-To learn more about Next.js, take a look at the following resources:
+## Supabase Setup
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+### 1. Database Schema
+Execute the SQL migrations found in `d:\olyth\supabase\migrations\` in your Supabase project's SQL editor.
+- `20260606000000_initial_schema.sql`: Creates tables, relationships, and triggers.
+- `20260606000001_rls_and_storage.sql`: Configures Row Level Security (RLS) policies and Storage buckets.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+### 2. Database Schema Explanation
+- **`profiles`**: Extends `auth.users` to store first/last name and Role (Super Admin, Admin, Staff, User). Automatically populated via trigger on user signup.
+- **`waitlist_entries`**, **`sales_inquiries`**, **`support_tickets`**, **`feedback`**: Tables designed to capture submissions from the frontend Vite app.
+- **`subscriptions`**: Tracks user subscriptions.
+- **`products`**, **`categories`**, **`orders`**, **`order_items`**: E-commerce schemas managed entirely via the Admin Panel.
 
-## Deploy on Vercel
+### 3. Row Level Security (RLS)
+- **Public access**: Anyone can insert into `waitlist_entries`, `sales_inquiries`, `support_tickets`, and `feedback`. Anyone can read `products` and `categories`.
+- **Protected access**: Only users with the `Admin` or `Super Admin` role in the `profiles` table can view, update, and delete entries across all tables.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Deployment Guide
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+1. **Admin Panel**: Deploy the `admin` directory to Vercel. Ensure you add `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` to the Vercel project environment variables.
+2. **Supabase**: Connect your GitHub repository to Supabase to automatically apply database migrations on push, or apply them manually using the Supabase CLI (`supabase db push`).
